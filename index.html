@@ -1,0 +1,75 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Para ti 🌷</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;padding:20px;min-height:100vh;background:linear-gradient(#eaf8ff,#b9dcf2);color:#1d4466;font:17px system-ui}
+h1,h2{font-family:'Dancing Script',cursive;text-align:center}h1{font-size:2.4em}
+.c{background:#fffc;border-radius:18px;padding:16px;margin:12px auto;max-width:520px;box-shadow:0 4px 14px #3d7fc433;animation:a .8s}
+button{border:0;border-radius:20px;padding:10px 14px;margin:4px;background:#3d7fc4;color:#fff;font-size:1em}
+input,textarea{width:100%;box-sizing:border-box;margin:4px 0;padding:10px;border:1px solid #9cc7e6;border-radius:10px;font:inherit}
+.t{white-space:pre-wrap;font:600 1.35em 'Dancing Script',cursive}
+.n{position:fixed;top:-5vh;pointer-events:none;color:#fff;animation:n linear infinite}
+@keyframes n{to{transform:translateY(110vh) rotate(360deg)}}@keyframes a{from{opacity:0;transform:translateY(20px)}}
+</style>
+<h1 id="h"></h1><div id="toques" style="text-align:center"></div><div id="panel"></div><div id="lista"></div>
+<script>
+const q = new URLSearchParams(location.hash.slice(1)), yo = q.get('yo'), el = yo === 'el';
+const $ = id => document.getElementById(id);
+const nuevo = (tag, texto, padre, clase) => { const e = document.createElement(tag); e.textContent = texto; if (clase) e.className = clase; padre.appendChild(e); return e; };
+const boton = (t, padre, f) => nuevo('button', t, padre).onclick = f;
+let datos = JSON.parse(localStorage.datos || '{"msgs":[],"cfg":{}}'), antes = '';
+const abiertas = JSON.parse(localStorage.abiertas || '{}');
+
+async function api(extra) {
+  try {
+    const r = await (await fetch(q.get('api'), {method: 'POST', body: JSON.stringify({k: q.get('k'), yo, accion: 'leer', ...extra})})).json();
+    if (r.error) return alert('Clave incorrecta');
+    datos = r; localStorage.datos = JSON.stringify(r); pintar(); return true;
+  } catch (e) { pintar(); }
+}
+
+function pintar() {
+  const firma = JSON.stringify(datos);
+  if (firma === antes) return;
+  antes = firma;
+  const nombres = (datos.cfg.apodos || 'cosita, preciosa, cariño').split(',');
+  $('h').textContent = el ? 'Tu rincón 🌷' : (datos.cfg.saludo || 'Hola,') + ' ' + nombres[Math.floor(Math.random() * nombres.length)].trim() + ' 🌷';
+  $('lista').textContent = '';
+  datos.msgs.forEach(m => {
+    const c = nuevo('div', '', $('lista'), 'c'), mio = m.de === yo;
+    if (!['carta', 'pregunta'].includes(m.tipo)) {
+      nuevo('div', (mio ? 'Enviaste: ' : 'Te llegó: ') + ({latido: 'Pienso en ti 💓', extrano: 'Te extraño 🥺', abrazo: 'Un abrazo 🤗'})[m.tipo], c);
+    } else if (!mio && !abiertas[m.id]) {
+      boton('Carta sellada ✉️ tócame', c, () => { abiertas[m.id] = 1; localStorage.abiertas = JSON.stringify(abiertas); antes = ''; pintar(); });
+      return;
+    } else {
+      nuevo('h2', m.titulo, c); nuevo('div', m.texto, c, 't');
+    }
+    if (m.reaccion) nuevo('p', 'Respuesta: ' + m.reaccion, c);
+    else if (!mio) (m.tipo === 'pregunta' ? ['Sí 🌷', 'Déjame pensarlo ❄️'] : ['❤️', '🥹', '😂', '🌷'])
+      .forEach(r => boton(r, c, () => api({accion: 'reaccion', id: m.id, r})));
+  });
+}
+
+[['💓 Pienso en ti', 'latido'], ['🥺 Te extraño', 'extrano'], ['🤗 Abrazo', 'abrazo']]
+  .forEach(([t, tipo]) => boton(t, $('toques'), () => api({accion: 'enviar', tipo})));
+
+if (el) {
+  const p = nuevo('div', '', $('panel'), 'c');
+  const campo = (tag, ph) => Object.assign(nuevo(tag, '', p), {placeholder: ph});
+  const ti = campo('input', 'Título'), tx = campo('textarea', 'Tu carta o poema (máx. 4000)');
+  tx.rows = 8; tx.maxLength = 4000;
+  const mandar = async tipo => { if (tx.value && confirm('¿Enviar ' + tipo + '?') && await api({accion: 'enviar', tipo, titulo: ti.value, texto: tx.value})) ti.value = tx.value = ''; };
+  boton('Enviar carta 💌', p, () => mandar('carta'));
+  boton('Enviar LA pregunta 🌷', p, () => mandar('pregunta'));
+  const s = campo('input', 'Saludo de ella (ej: Hola,)'), a = campo('input', 'Apodos separados por coma');
+  boton('Cambiar su saludo', p, () => api({accion: 'config', cfg: {saludo: s.value, apodos: a.value}}));
+}
+
+for (let i = 0; i < 25; i++) {
+  const n = nuevo('span', '❄', document.body, 'n');
+  n.style.cssText = `left:${Math.random() * 100}vw;animation-duration:${7 + Math.random() * 9}s;animation-delay:-${Math.random() * 9}s`;
+}
+pintar(); api();
+setInterval(() => document.hidden || api(), 15000);
+</script></html>
