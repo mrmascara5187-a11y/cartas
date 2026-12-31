@@ -2,13 +2,14 @@
 <title>Para ti 🌷</title>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;padding:20px;min-height:100vh;background:linear-gradient(#eaf8ff,#b9dcf2);color:#1d4466;font:17px system-ui}
+:root{--f1:#eaf8ff;--f2:#b9dcf2;--tx:#1d4466;--ac:#3d7fc4;--ca:#fffc;--bo:#9cc7e6}
+body{margin:0;padding:20px;min-height:100vh;background:linear-gradient(var(--f1),var(--f2)) fixed;color:var(--tx);font:17px system-ui}
 h1,h2{font-family:'Dancing Script',cursive;text-align:center}h1{font-size:2.4em}
-.c{background:#fffc;border-radius:18px;padding:16px;margin:12px auto;max-width:520px;box-shadow:0 4px 14px #3d7fc433;animation:a .8s}
-button{border:0;border-radius:20px;padding:10px 14px;margin:4px;background:#3d7fc4;color:#fff;font-size:1em}
-input,textarea{width:100%;box-sizing:border-box;margin:4px 0;padding:10px;border:1px solid #9cc7e6;border-radius:10px;font:inherit}
+.c{background:var(--ca);border-radius:18px;padding:16px;margin:12px auto;max-width:520px;box-shadow:0 4px 14px #0003;animation:a .8s}
+button{border:0;border-radius:20px;padding:10px 14px;margin:4px;background:var(--ac);color:#fff;font-size:1em}
+input,textarea{background:#fff;color:#222;width:100%;box-sizing:border-box;margin:4px 0;padding:10px;border:1px solid var(--bo);border-radius:10px;font:inherit}
 .t{white-space:pre-wrap;font:600 1.35em 'Dancing Script',cursive}
-.n{position:fixed;top:-5vh;pointer-events:none;color:#fff;animation:n linear infinite}
+.n{position:fixed;top:-5vh;pointer-events:none;color:var(--pa,#fff);animation:n linear infinite}
 @keyframes n{to{transform:translateY(110vh) rotate(360deg)}}@keyframes a{from{opacity:0;transform:translateY(20px)}}
 </style>
 <h1 id="h"></h1><div id="toques" style="text-align:center"></div><div id="panel"></div><div id="lista"></div>
@@ -46,7 +47,7 @@ function pintar() {
       nuevo('h2', m.titulo, c); nuevo('div', m.texto, c, 't');
     }
     if (m.reaccion) nuevo('p', 'Respuesta: ' + m.reaccion, c);
-    else if (!mio) (m.tipo === 'pregunta' ? ['Sí 🌷', 'Déjame pensarlo ❄️'] : ['❤️', '🥹', '😂', '🌷'])
+    else if (!mio) (m.tipo === 'pregunta' ? ['Sí 🌷', 'Déjame pensarlo 💭'] : ['❤️', '🥹', '😂', '🌷'])
       .forEach(r => boton(r, c, () => api({accion: 'reaccion', id: m.id, r})));
   });
 }
@@ -66,10 +67,31 @@ if (el) {
   boton('Cambiar su saludo', p, () => api({accion: 'config', cfg: {saludo: s.value, apodos: a.value}}));
 }
 
-for (let i = 0; i < 25; i++) {
-  const n = nuevo('span', '❄', document.body, 'n');
-  n.style.cssText = `left:${Math.random() * 100}vw;animation-duration:${7 + Math.random() * 9}s;animation-delay:-${Math.random() * 9}s`;
+// Temas según la fecha del celular (para probar: añadir &fecha=MM-DD al link)
+const temas = {
+  normal:    {c: ['#eaf8ff', '#b9dcf2', '#1d4466', '#3d7fc4', '#fffc', '#9cc7e6'], p: []},
+  romantico: {c: ['#fff0f3', '#ffb3c6', '#6d1230', '#d6336c', '#fffc', '#f4a0b9'], p: ['💗', '🌷', '💕']},
+  navidad:   {c: ['#0f4d32', '#092e1f', '#5a1010', '#b3202a', '#fff8e8', '#d4a93c'], p: ['❄', '❄', '✨', '🎄']},
+  halloween: {c: ['#2b1244', '#0d0715', '#ffe8cc', '#e8690b', '#3a2150ee', '#8a55c2'], p: ['🎃', '🦇', '👻']}
+};
+let temaActual;
+function aplicarTema() {
+  const hoy = new Date();
+  const f = q.get('fecha') || String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+  const nombre = f === '01-01' ? 'romantico' : f === '12-24' || f === '12-25' ? 'navidad' : f === '10-31' ? 'halloween' : 'normal';
+  if (nombre === temaActual) return;
+  temaActual = nombre;
+  const t = temas[nombre], raiz = document.documentElement.style;
+  ['--f1', '--f2', '--tx', '--ac', '--ca', '--bo'].forEach((v, i) => raiz.setProperty(v, t.c[i]));
+  // En Navidad el título va sobre fondo oscuro
+  $('h').style.color = nombre === 'navidad' ? '#fff8e8' : '';
+  document.querySelectorAll('.n').forEach(e => e.remove());
+  if (t.p.length) for (let i = 0; i < 25; i++) {
+    const n = nuevo('span', t.p[i % t.p.length], document.body, 'n');
+    n.style.cssText = `left:${Math.random() * 100}vw;animation-duration:${7 + Math.random() * 9}s;animation-delay:-${Math.random() * 9}s`;
+  }
 }
+aplicarTema(); setInterval(aplicarTema, 60000);
 pintar(); api();
 setInterval(() => document.hidden || api(), 15000);
 </script></html>
