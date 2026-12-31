@@ -18,7 +18,7 @@ const q = new URLSearchParams(location.hash.slice(1)), yo = q.get('yo'), el = yo
 const $ = id => document.getElementById(id);
 const nuevo = (tag, texto, padre, clase) => { const e = document.createElement(tag); e.textContent = texto; if (clase) e.className = clase; padre.appendChild(e); return e; };
 const boton = (t, padre, f) => nuevo('button', t, padre).onclick = f;
-let datos = JSON.parse(localStorage.datos || '{"msgs":[],"cfg":{}}'), antes = '';
+let cuando, aviso, programadas, datos = JSON.parse(localStorage.datos || '{"msgs":[],"cfg":{}}'), antes = '';
 const abiertas = JSON.parse(localStorage.abiertas || '{}');
 
 async function api(extra) {
@@ -29,10 +29,26 @@ async function api(extra) {
   } catch (e) { pintar(); }
 }
 
+const fechaTexto = ms => new Date(ms).toLocaleString('es', {dateStyle: 'medium', timeStyle: 'short'});
+
+function pintarProgramadas() {
+  if (!el) return;
+  // El campo solo aparece si el servidor ya sabe programar
+  cuando.style.display = aviso.style.display = datos.prog ? '' : 'none';
+  programadas.textContent = '';
+  (datos.prog || []).forEach(p => {
+    const c = nuevo('div', '', programadas, 'c');
+    nuevo('div', '⏰ Programada (' + p.tipo + '): ' + fechaTexto(p.cuando), c);
+    nuevo('div', p.titulo, c);
+    boton('Cancelar', c, () => { if (confirm('¿Cancelar esta programación?')) api({accion: 'cancelar', id: p.id}); });
+  });
+}
+
 function pintar() {
   const firma = JSON.stringify(datos);
   if (firma === antes) return;
   antes = firma;
+  pintarProgramadas();
   const nombres = (datos.cfg.apodos || 'cosita, preciosa, cariño').split(',');
   $('h').textContent = el ? 'Tu rincón 🌷' : (datos.cfg.saludo || 'Hola,') + ' ' + nombres[Math.floor(Math.random() * nombres.length)].trim() + ' 🌷';
   $('lista').textContent = '';
@@ -60,11 +76,21 @@ if (el) {
   const campo = (tag, ph) => Object.assign(nuevo(tag, '', p), {placeholder: ph});
   const ti = campo('input', 'Título'), tx = campo('textarea', 'Tu carta o poema (máx. 4000)');
   tx.rows = 8; tx.maxLength = 4000;
-  const mandar = async tipo => { if (tx.value && confirm('¿Enviar ' + tipo + '?') && await api({accion: 'enviar', tipo, titulo: ti.value, texto: tx.value})) ti.value = tx.value = ''; };
+  aviso = nuevo('div', 'Programar para (opcional; vacío = enviar ya):', p);
+  cuando = campo('input', '');
+  cuando.type = 'datetime-local';
+  const mandar = async tipo => {
+    if (!tx.value) return;
+    const t = cuando.value && datos.prog ? new Date(cuando.value).getTime() : 0;
+    if (t && t <= Date.now()) return alert('Esa hora ya pasó');
+    if (!confirm(t ? '¿Programar ' + tipo + ' para el ' + fechaTexto(t) + '?' : '¿Enviar ' + tipo + ' AHORA?')) return;
+    if (await api({accion: 'enviar', tipo, titulo: ti.value, texto: tx.value, cuando: t})) ti.value = tx.value = cuando.value = '';
+  };
   boton('Enviar carta 💌', p, () => mandar('carta'));
   boton('Enviar LA pregunta 🌷', p, () => mandar('pregunta'));
   const s = campo('input', 'Saludo de ella (ej: Hola,)'), a = campo('input', 'Apodos separados por coma');
   boton('Cambiar su saludo', p, () => api({accion: 'config', cfg: {saludo: s.value, apodos: a.value}}));
+  programadas = nuevo('div', '', $('panel'));
 }
 
 // Temas según la fecha del celular (para probar: añadir &fecha=MM-DD al link)
